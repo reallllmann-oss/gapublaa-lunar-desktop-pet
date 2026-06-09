@@ -63,10 +63,10 @@
     "LegalTrademarks": "Personal Use Only. Commercial use is prohibited."
   },
   "productName": "Lunar Desktop Pet",
-  "homepage": "https://github.com/gapublaa/lunar-desktop-pet#readme",
+  "homepage": "https://github.com/reallllmann-oss/gapublaa-lunar-desktop-pet#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/gapublaa/lunar-desktop-pet.git"
+    "url": "https://github.com/reallllmann-oss/gapublaa-lunar-desktop-pet.git"
   },
   "keywords": [
     "electron",
