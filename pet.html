@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>桌宠</title>
+  <style>
+    :root {
+      --pet-size: 220px;
+      --pet-stage-width: 252px;
+      --pet-stage-height: 252px;
+      --pet-content-width: 220px;
+      --pet-content-height: 220px;
+      --pet-safe-margin: 16px;
+      --pet-content-offset-y: 0px;
+      --panel: rgba(255, 255, 255, 0.94);
+      --ink: #28231f;
+      --line: rgba(58, 49, 40, 0.14);
+      --shadow: rgba(30, 24, 18, 0.18);
+      --accent: #3d766c;
+      --pet-visual-offset-y: -10%;
+      --stage-offset-x: 0px;
+      --stage-offset-y: 0px;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      position: relative;
+      padding: 0;
+    }
+
+    #stage {
+      position: absolute;
+      left: var(--stage-offset-x);
+      top: var(--stage-offset-y);
+      width: var(--pet-stage-width);
+      height: var(--pet-stage-height);
+      cursor: grab;
+      overflow: visible;
+    }
+
+    #stage.dragging {
+      cursor: grabbing;
+    }
+
+    #pet,
+    #petVideo {
+      position: absolute;
+      left: var(--pet-safe-margin);
+      top: calc(var(--pet-safe-margin) + var(--pet-content-offset-y));
+      width: var(--pet-content-width);
+      height: var(--pet-content-height);
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 16px 18px var(--shadow));
+      pointer-events: none;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    #bubble {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      max-width: min(260px, calc(100vw - 28px));
+      min-width: 132px;
+      padding: 10px 13px;
+      color: var(--ink);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 14px 36px rgba(35, 28, 22, 0.16);
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+      transform: translate(0, 10px) scale(0.98);
+      opacity: 0;
+      transition: opacity 160ms ease, transform 160ms ease;
+      pointer-events: none;
+      overflow-wrap: anywhere;
+    }
+
+    #bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -7px;
+      width: 12px;
+      height: 12px;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    #bubble.show {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+
+    #bubble[data-placement="bottom"]::after {
+      top: -7px;
+      bottom: auto;
+      border: 0;
+      border-left: 1px solid var(--line);
+      border-top: 1px solid var(--line);
+    }
+
+    #bubble[data-placement="left"]::after {
+      left: auto;
+      right: -7px;
+      bottom: 50%;
+      border: 0;
+      border-right: 1px solid var(--line);
+      border-top: 1px solid var(--line);
+      transform: translateY(50%) rotate(45deg);
+    }
+
+    #bubble[data-placement="right"]::after {
+      left: -7px;
+      bottom: 50%;
+      border: 0;
+      border-left: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      transform: translateY(50%) rotate(45deg);
+    }
+
+    .pet-button {
+      position: absolute;
+      right: 8px;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: #2f3f39;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 26px rgba(30, 24, 18, 0.16);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 140ms ease, transform 140ms ease, background 140ms ease;
+      cursor: pointer;
+      pointer-events: none;
+      -webkit-app-region: no-drag;
+    }
+
+    #settings {
+      top: 8px;
+    }
+
+    #actionToggle {
+      top: 50px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+
+
+    #stage:hover .pet-button,
+    #actionMenu.open ~ .pet-button {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .pet-button:hover {
+      background: #eef8f3;
+    }
+
+    #actionMenu {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: min(280px, calc(100vw - 40px));
+      display: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 18px 44px rgba(30, 24, 18, 0.18);
+      transform: none;
+      z-index: 4;
+      -webkit-app-region: no-drag;
+    }
+
+    #actionMenu.open {
+      display: grid;
+    }
+
+    .action-item {
+      min-height: 32px;
+      border: 1px solid rgba(61, 118, 108, 0.18);
+      border-radius: 7px;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .action-item:hover {
+      background: #f0f8f5;
+    }
+
+    #scaleControls {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      width: 30px;
+      height: 30px;
+      opacity: 0;
+      transform: translate(4px, 4px) scale(0.96);
+      transition: opacity 140ms ease, transform 140ms ease;
+      pointer-events: none;
+      z-index: 6;
+      -webkit-app-region: no-drag;
+    }
+
+    #stage:hover #scaleControls,
+    #scaleControls.open,
+    #scaleControls.resizing {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+      pointer-events: auto;
+    }
+
+    #scaleHandle {
+      width: 30px;
+      height: 30px;
+      border: 2px solid rgba(45, 132, 229, 0.96);
+      border-radius: 999px;
+      background:
+        linear-gradient(135deg, transparent 40%, rgba(45, 132, 229, 0.88) 41%, rgba(45, 132, 229, 0.88) 48%, transparent 49%),
+        linear-gradient(135deg, transparent 56%, rgba(45, 132, 229, 0.88) 57%, rgba(45, 132, 229, 0.88) 64%, transparent 65%),
+        rgba(255, 255, 255, 0.92);
+      box-shadow: 0 10px 26px rgba(30, 24, 18, 0.16);
+      cursor: nwse-resize;
+      -webkit-app-region: no-drag;
+    }
+
+    #scaleHandle:hover,
+    #scaleControls.resizing #scaleHandle {
+      background-color: #eef8f3;
+      box-shadow: 0 0 0 4px rgba(45, 132, 229, 0.14), 0 10px 26px rgba(30, 24, 18, 0.16);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" aria-label="桌面宠物">
+    <div id="bubble" hidden></div>
+    <img id="pet" alt="桌宠">
+    <video id="petVideo" muted autoplay loop playsinline hidden></video>
+    <div id="actionMenu" aria-label="动作菜单" hidden></div>
+    <button class="pet-button" id="settings" title="打开设置" aria-label="打开设置">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M12 8.4A3.6 3.6 0 1 0 12 15.6 3.6 3.6 0 0 0 12 8.4Zm8.1 3.6c0-.45-.04-.88-.12-1.31l2.02-1.57-1.92-3.32-2.38.96a8.7 8.7 0 0 0-2.28-1.32L15.06 3h-3.84l-.36 2.44a8.7 8.7 0 0 0-2.28 1.32L6.2 5.8 4.28 9.12l2.02 1.57A7.3 7.3 0 0 0 6.18 12c0 .45.04.88.12 1.31l-2.02 1.57 1.92 3.32 2.38-.96c.69.56 1.46 1 2.28 1.32l.36 2.44h3.84l.36-2.44a8.7 8.7 0 0 0 2.28-1.32l2.38.96 1.92-3.32-2.02-1.57c.08-.43.12-.86.12-1.31Z" fill="currentColor"/>
+      </svg>
+    </button>
+    <button class="pet-button" id="actionToggle" title="选择动作" aria-label="选择动作">⋯</button>
+    <div id="scaleControls" aria-label="缩放控制" hidden>
+      <div id="scaleHandle" role="slider" aria-label="拖动缩放桌宠" title="拖动缩放桌宠"></div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    const stage = document.getElementById('stage');
+    const pet = document.getElementById('pet');
+    const petVideo = document.getElementById('petVideo');
+    const bubble = document.getElementById('bubble');
+    const settings = document.getElementById('settings');
+    const actionToggle = document.getElementById('actionToggle');
+    const actionMenu = document.getElementById('actionMenu');
+    const scaleControls = document.getElementById('scaleControls');
+    const scaleHandle = document.getElementById('scaleHandle');
+
+    let config = null;
+    let bubbleTimer = null;
+    let idleTimer = null;
+    let actionTimer = null;
+    let clickTimer = null;
+    let scheduleTimers = [];
+    let dailyRunKeys = new Set();
+    let activeActionAssetId = null;
+    let hoverAssetId = null;
+    let dragState = null;
+    let resizeState = null;
+    let pointerInsideStage = false;
+
+    const FLOATING_GAP = 10;
+    const FLOATING_EDGE_PADDING = 8;
+    const FLOATING_PLACEMENT_PRIORITY = ['top', 'bottom', 'right', 'left'];
+
+    function assetById(assetId) {
+      return config?.assets?.find((asset) => asset.id === assetId);
+    }
+
+    function actionById(actionId) {
+      return config?.actions?.find((action) => action.id === actionId);
+    }
+
+    function selectedAsset() {
+      return assetById(hoverAssetId)
+        || assetById(activeActionAssetId)
+        || assetById(config?.defaultAssetId)
+        || config?.assets?.[0];
+    }
+
+    function assetNaturalSize(asset) {
+      const width = Number(asset?.naturalWidth) || 1;
+      const height = Number(asset?.naturalHeight) || 1;
+      return {
+        width: Math.max(1, width),
+        height: Math.max(1, height)
+      };
+    }
+
+    function computeRenderLayout(asset, sizeOverride = null) {
+      const natural = assetNaturalSize(asset);
+      const maxSide = clampPetSize(sizeOverride ?? config?.size ?? 220);
+      const safeMargin = Math.max(0, Number(config?.gifSafeMargin) || 16);
+      const scale = maxSide / Math.max(natural.width, natural.height);
+      const contentWidth = Math.ceil(natural.width * scale);
+      const contentHeight = Math.ceil(natural.height * scale);
+      const rawOffsetY = contentHeight * (Number(config?.petVisualOffsetY || 0) / 100);
+      const offsetY = Math.round(clamp(rawOffsetY, -safeMargin, safeMargin));
+      return {
+        naturalWidth: natural.width,
+        naturalHeight: natural.height,
+        contentWidth,
+        contentHeight,
+        safeMargin,
+        offsetY,
+        stageWidth: contentWidth + safeMargin * 2,
+        stageHeight: contentHeight + safeMargin * 2
+      };
+    }
+
+    function applyRenderLayout(asset, sizeOverride = null, reason = 'render-current-asset') {
+      if (!asset || !config) return null;
+      const layout = computeRenderLayout(asset, sizeOverride);
+      document.documentElement.style.setProperty('--pet-stage-width', `${layout.stageWidth}px`);
+      document.documentElement.style.setProperty('--pet-stage-height', `${layout.stageHeight}px`);
+      document.documentElement.style.setProperty('--pet-content-width', `${layout.contentWidth}px`);
+      document.documentElement.style.setProperty('--pet-content-height', `${layout.contentHeight}px`);
+      document.documentElement.style.setProperty('--pet-safe-margin', `${layout.safeMargin}px`);
+      document.documentElement.style.setProperty('--pet-content-offset-y', `${layout.offsetY}px`);
+      ipcRenderer.invoke('pet:update-render-bounds', {
+        reason,
+        assetId: asset.id,
+        assetName: asset.name,
+        naturalWidth: layout.naturalWidth,
+        naturalHeight: layout.naturalHeight,
+        contentWidth: layout.contentWidth,
+        contentHeight: layout.contentHeight,
+        safeMargin: layout.safeMargin,
+        width: layout.stageWidth,
+        height: layout.stageHeight
+      }).then(applyLayoutContext).catch(() => {});
+      return layout;
+    }
+
+    function isVideoAsset(asset) {
+      return ['webm', 'mp4', 'mov'].includes((asset?.type || '').toLowerCase());
+    }
+
+    function resolveAssetReference(reference) {
+      const value = String(reference || '').trim();
+      if (!value) return null;
+      return config?.assets?.find((asset) => asset.id === value || asset.fileName === value || asset.name === value) || null;
+    }
+
+    function renderCurrentAsset() {
+      const asset = selectedAsset();
+      if (!asset) return;
+      applyRenderLayout(asset, null, 'render-current-asset');
+
+      if (isVideoAsset(asset)) {
+        pet.hidden = true;
+        petVideo.hidden = false;
+        if (petVideo.src !== asset.url) {
+          petVideo.src = asset.url;
+          petVideo.play().catch(() => {});
+        }
+      } else {
+        petVideo.pause();
+        petVideo.hidden = true;
+        pet.hidden = false;
+        if (pet.src !== asset.url) pet.src = asset.url;
+      }
+    }
+
+    function randomFrom(list, fallback) {
+      const clean = (list || []).map((item) => String(item).trim()).filter(Boolean);
+      if (!clean.length) return fallback;
+      return clean[Math.floor(Math.random() * clean.length)];
+    }
+
+    function debugLog(name, payload = {}) {
+      console.log('[Lunar Desktop Pet][renderer-event]', name, payload);
+      ipcRenderer.invoke('pet:debug-log', name, payload).catch(() => {});
+    }
+
+    function setInteractionLock(locked, reason) {
+      ipcRenderer.invoke('pet:set-interaction-lock', locked, reason).catch(() => {});
+    }
+
+    function applyLayoutContext(layout) {
+      const offset = layout?.stageOffset || { x: 0, y: 0 };
+      document.documentElement.style.setProperty('--stage-offset-x', `${Number(offset.x) || 0}px`);
+      document.documentElement.style.setProperty('--stage-offset-y', `${Number(offset.y) || 0}px`);
+    }
+
+    function clamp(value, min, max) {
+      if (max < min) return min;
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function intersectArea(a, b) {
+      return {
+        left: Math.max(a.left, b.left),
+        top: Math.max(a.top, b.top),
+        right: Math.min(a.right, b.right),
+        bottom: Math.min(a.bottom, b.bottom)
+      };
+    }
+
+    function normalizeArea(area) {
+      if (area.right <= area.left || area.bottom <= area.top) return null;
+      return area;
+    }
+
+    function relativeWorkArea(layout) {
+      const screenArea = {
+        left: layout.displayBounds.x - layout.windowBounds.x,
+        top: layout.displayBounds.y - layout.windowBounds.y,
+        right: layout.displayBounds.x - layout.windowBounds.x + layout.displayBounds.width,
+        bottom: layout.displayBounds.y - layout.windowBounds.y + layout.displayBounds.height
+      };
+      const viewportArea = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+      return normalizeArea(intersectArea(screenArea, viewportArea)) || viewportArea;
+    }
+
+    function candidateRect(placement, stageRect, floatingRect) {
+      const gap = FLOATING_GAP;
+      const centerX = stageRect.left + stageRect.width / 2;
+      const centerY = stageRect.top + stageRect.height / 2;
+      if (placement === 'top') {
+        return { left: centerX - floatingRect.width / 2, top: stageRect.top - floatingRect.height - gap, width: floatingRect.width, height: floatingRect.height };
+      }
+      if (placement === 'bottom') {
+        return { left: centerX - floatingRect.width / 2, top: stageRect.bottom + gap, width: floatingRect.width, height: floatingRect.height };
+      }
+      if (placement === 'left') {
+        return { left: stageRect.left - floatingRect.width - gap, top: centerY - floatingRect.height / 2, width: floatingRect.width, height: floatingRect.height };
+      }
+      return { left: stageRect.right + gap, top: centerY - floatingRect.height / 2, width: floatingRect.width, height: floatingRect.height };
+    }
+
+    function visibleScore(rect, area) {
+      const overflow = Math.max(area.left - rect.left, 0)
+        + Math.max(rect.left + rect.width - area.right, 0)
+        + Math.max(area.top - rect.top, 0)
+        + Math.max(rect.top + rect.height - area.bottom, 0);
+      const visibleWidth = Math.max(0, Math.min(rect.left + rect.width, area.right) - Math.max(rect.left, area.left));
+      const visibleHeight = Math.max(0, Math.min(rect.top + rect.height, area.bottom) - Math.max(rect.top, area.top));
+      return { overflow, visibleArea: visibleWidth * visibleHeight };
+    }
+
+    function formatRect(rect) {
+      return {
+        left: Math.round(rect.left),
+        top: Math.round(rect.top),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        right: Math.round(rect.left + rect.width),
+        bottom: Math.round(rect.top + rect.height)
+      };
+    }
+
+    async function placeFloatingElement(element, preferredOrder = FLOATING_PLACEMENT_PRIORITY, reason = 'place') {
+      if (!element) return;
+      if (element.hidden) {
+        debugLog('floating-skip-hidden', { reason, element: element.id });
+        return;
+      }
+      const layout = await ipcRenderer.invoke('pet:get-layout-context').catch(() => null);
+      if (!layout) return;
+      const area = relativeWorkArea(layout);
+      const stageRect = stage.getBoundingClientRect();
+      const floatingRect = element.getBoundingClientRect();
+      if (!floatingRect.width || !floatingRect.height) {
+        debugLog('floating-skip-empty-rect', { reason, element: element.id, rect: formatRect(floatingRect) });
+        return;
+      }
+
+      const candidates = preferredOrder.map((placement, priority) => {
+        const rect = candidateRect(placement, stageRect, floatingRect);
+        const score = visibleScore(rect, area);
+        return { placement, priority, rect, ...score };
+      });
+
+      candidates.sort((a, b) => a.overflow - b.overflow || b.visibleArea - a.visibleArea || a.priority - b.priority);
+      const best = candidates[0] || { placement: 'bottom', rect: candidateRect('bottom', stageRect, floatingRect), overflow: 0, visibleArea: 0 };
+      const maxLeft = area.right - floatingRect.width - FLOATING_EDGE_PADDING;
+      const maxTop = area.bottom - floatingRect.height - FLOATING_EDGE_PADDING;
+      const left = clamp(best.rect.left, area.left + FLOATING_EDGE_PADDING, maxLeft);
+      const top = clamp(best.rect.top, area.top + FLOATING_EDGE_PADDING, maxTop);
+      element.dataset.placement = best.placement;
+      element.style.left = `${Math.round(left)}px`;
+      element.style.top = `${Math.round(top)}px`;
+      element.style.right = 'auto';
+      element.style.bottom = 'auto';
+      element.classList.add('positioned');
+
+      debugLog('floating-position', {
+        reason,
+        element: element.id,
+        visible: !element.hidden,
+        windowBounds: layout.windowBounds,
+        screenBounds: layout.displayBounds,
+        workArea: layout.workArea,
+        relativeArea: area,
+        stageRect: formatRect(stageRect),
+        floatingRect: formatRect(floatingRect),
+        candidates: candidates.map((item) => ({
+          placement: item.placement,
+          rect: formatRect(item.rect),
+          overflow: Math.round(item.overflow),
+          visibleArea: Math.round(item.visibleArea)
+        })),
+        selected: {
+          placement: best.placement,
+          left: Math.round(left),
+          top: Math.round(top)
+        }
+      });
+    }
+
+    function refreshFloatingPlacements(reason = 'refresh') {
+      if (!bubble.hidden) placeFloatingElement(bubble, FLOATING_PLACEMENT_PRIORITY, `${reason}:bubble`);
+      if (!actionMenu.hidden) placeFloatingElement(actionMenu, FLOATING_PLACEMENT_PRIORITY, `${reason}:actionMenu`);
+    }
+
+    function showBubble(text, duration = 2000) {
+      clearTimeout(bubbleTimer);
+      bubble.classList.remove('show');
+      bubble.hidden = true;
+      if (config?.bubbleTextEnabled === false) {
+        debugLog('bubble-hidden', { reason: 'bubbleTextEnabled=false' });
+        return;
+      }
+      debugLog('bubble-show-state', { hidden: false, text, externalFloating: true });
+      ipcRenderer.invoke('floating:show-bubble', { text, duration }).catch(() => {});
+    }
+
+    function hideActionMenu() {
+      actionMenu.classList.remove('open');
+      actionMenu.hidden = true;
+      ipcRenderer.invoke('floating:hide-action-menu').catch(() => {});
+      debugLog('action-menu-hidden', { reason: 'hideActionMenu', externalFloating: true });
+      updateMousePassthrough();
+    }
+
+    async function toggleActionMenu() {
+      if (!config?.clickMenuEnabled) return;
+      const result = await ipcRenderer.invoke('floating:toggle-action-menu', { actions: config?.actions || [] }).catch(() => ({ open: false }));
+      actionMenu.classList.toggle('open', result.open === true);
+      actionMenu.hidden = true;
+      debugLog('action-menu-toggle', { willOpen: result.open === true, hidden: false, open: result.open === true, externalFloating: true });
+      updateMousePassthrough();
+    }
+
+    function setScaleControlsVisible(visible) {
+      scaleControls.hidden = !visible;
+      scaleControls.classList.toggle('open', visible);
+    }
+
+    function updateMousePassthrough(reason = 'updateMousePassthrough') {
+      const needsInteraction = pointerInsideStage || resizeState || !scaleControls.hidden;
+      debugLog('set-mouse-events-request', { reason, needsInteraction });
+      ipcRenderer.invoke('pet:set-mouse-events', needsInteraction, reason).catch(() => {});
+    }
+
+    function setHoverState(enabled) {
+      const hoverAsset = enabled ? resolveAssetReference(config?.hoverGif) : null;
+      const nextHoverAssetId = hoverAsset?.id || null;
+      if (hoverAssetId === nextHoverAssetId) return;
+      hoverAssetId = nextHoverAssetId;
+      renderCurrentAsset();
+    }
+
+    function clampPetSize(size) {
+      const minSize = Number(config?.minSize) || 120;
+      const maxSize = Number(config?.maxSize) || 520;
+      return Math.min(maxSize, Math.max(minSize, Math.round(size)));
+    }
+
+    function previewPetSize(size) {
+      const nextSize = clampPetSize(size);
+      document.documentElement.style.setProperty('--pet-size', `${nextSize}px`);
+      applyRenderLayout(selectedAsset(), nextSize, 'preview-size');
+      return nextSize;
+    }
+
+    async function savePetSize(size) {
+      const nextSize = clampPetSize(size);
+      const nextConfig = await ipcRenderer.invoke('config:update', { size: nextSize });
+      applyConfig(nextConfig);
+    }
+
+    function playAction(actionId) {
+      const action = actionById(actionId);
+      const asset = assetById(action?.assetId);
+      if (!action || !asset) return;
+
+      clearTimeout(actionTimer);
+      activeActionAssetId = asset.id;
+      hideActionMenu();
+      renderCurrentAsset();
+
+      const duration = Math.max(1, Number(action.durationSeconds) || 5);
+      actionTimer = setTimeout(() => {
+        activeActionAssetId = null;
+        renderCurrentAsset();
+      }, duration * 1000);
+    }
+
+    function renderActionMenu() {
+      actionMenu.innerHTML = '';
+      for (const action of config?.actions || []) {
+        const button = document.createElement('button');
+        button.className = 'action-item';
+        button.textContent = action.name;
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          playAction(action.id);
+        });
+        actionMenu.appendChild(button);
+      }
+    }
+
+    function resetIdleMessage() {
+      clearTimeout(idleTimer);
+      if (!config?.idleMessagesEnabled) return;
+      const delay = 14000 + Math.random() * 12000;
+      idleTimer = setTimeout(() => {
+        showBubble(randomFrom(config?.idleMessages, '我在这里。'), 2200);
+        resetIdleMessage();
+      }, delay);
+    }
+
+    function clearScheduleTimers() {
+      for (const timer of scheduleTimers) clearInterval(timer);
+      scheduleTimers = [];
+      dailyRunKeys = new Set();
+    }
+
+    function resetSchedules() {
+      clearScheduleTimers();
+      for (const schedule of config?.schedules || []) {
+        if (!schedule.enabled) continue;
+        if (schedule.type === 'interval') {
+          const minutes = Math.max(5, Number(schedule.intervalMinutes) || 60);
+          scheduleTimers.push(setInterval(() => {
+            playAction(schedule.actionId);
+          }, minutes * 60 * 1000));
+          continue;
+        }
+
+        scheduleTimers.push(setInterval(() => {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          const dateKey = `${schedule.id}:${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+          if (`${hh}:${mm}` === schedule.time && !dailyRunKeys.has(dateKey)) {
+            dailyRunKeys.add(dateKey);
+            playAction(schedule.actionId);
+          }
+        }, 15000));
+      }
+    }
+
+    function applyConfig(nextConfig) {
+      config = nextConfig;
+      activeActionAssetId = null;
+      hoverAssetId = null;
+      document.documentElement.style.setProperty('--pet-size', `${config.size}px`);
+      document.documentElement.style.setProperty('--pet-visual-offset-y', `${Number(config.petVisualOffsetY ?? -10)}%`);
+      renderCurrentAsset();
+      renderActionMenu();
+      if (config.bubbleTextEnabled === false) {
+        clearTimeout(bubbleTimer);
+        bubble.classList.remove('show');
+        bubble.hidden = true;
+        debugLog('bubble-hidden', { reason: 'configChanged:bubbleTextEnabled=false' });
+      }
+      resetIdleMessage();
+      resetSchedules();
+    }
+
+    settings.addEventListener('click', (event) => {
+      debugLog('click', { target: 'settings', screenX: event.screenX, screenY: event.screenY });
+      event.stopPropagation();
+      ipcRenderer.invoke('panel:open');
+    });
+
+    actionToggle.addEventListener('click', (event) => {
+      debugLog('click', { target: 'actionToggle', screenX: event.screenX, screenY: event.screenY });
+      event.stopPropagation();
+      toggleActionMenu();
+    });
+
+    scaleHandle.addEventListener('pointerdown', (event) => {
+      debugLog('mousedown', { target: 'scaleHandle', button: event.button, screenX: event.screenX, screenY: event.screenY });
+      setInteractionLock(true, 'scale-pointerdown');
+      event.preventDefault();
+      event.stopPropagation();
+      scaleHandle.setPointerCapture(event.pointerId);
+      resizeState = {
+        pointerId: event.pointerId,
+        startScreenX: event.screenX,
+        startScreenY: event.screenY,
+        startSize: Number(config?.size) || 220,
+        currentSize: Number(config?.size) || 220
+      };
+      scaleControls.classList.add('resizing');
+      updateMousePassthrough('scale-pointerdown');
+    });
+
+    scaleHandle.addEventListener('pointermove', (event) => {
+      if (!resizeState || resizeState.pointerId !== event.pointerId) return;
+      const dx = event.screenX - resizeState.startScreenX;
+      const dy = event.screenY - resizeState.startScreenY;
+      const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      resizeState.currentSize = previewPetSize(resizeState.startSize + delta);
+    });
+
+    async function finishResize(event) {
+      if (!resizeState || resizeState.pointerId !== event.pointerId) return;
+      const finalSize = resizeState.currentSize;
+      resizeState = null;
+      scaleControls.classList.remove('resizing');
+      await savePetSize(finalSize);
+      setInteractionLock(false, 'scale-finish');
+      updateMousePassthrough('scale-finish');
+    }
+
+    scaleHandle.addEventListener('pointerup', finishResize);
+    scaleHandle.addEventListener('pointercancel', finishResize);
+
+    function handleStageEnter() {
+      if (pointerInsideStage) return;
+      debugLog('mouseenter', { target: 'stage' });
+      pointerInsideStage = true;
+      setScaleControlsVisible(true);
+      setHoverState(true);
+      updateMousePassthrough('stage-mouseenter');
+    }
+
+    function handleStageLeave() {
+      if (!pointerInsideStage) return;
+      debugLog('mouseleave', { target: 'stage' });
+      pointerInsideStage = false;
+      setScaleControlsVisible(false);
+      setHoverState(false);
+      if (!actionMenu.classList.contains('open')) hideActionMenu();
+      updateMousePassthrough('stage-mouseleave');
+    }
+
+    function pointInStage(event) {
+      const rect = stage.getBoundingClientRect();
+      return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    }
+
+    stage.addEventListener('mouseenter', handleStageEnter);
+    stage.addEventListener('mouseleave', handleStageLeave);
+
+    document.addEventListener('mousemove', (event) => {
+      if (pointInStage(event)) {
+        handleStageEnter();
+      } else {
+        handleStageLeave();
+      }
+    });
+
+    stage.addEventListener('contextmenu', (event) => {
+      debugLog('contextmenu', { target: 'stage', button: event.button, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY });
+      debugLog('rightclick', { target: 'stage', source: 'contextmenu', screenX: event.screenX, screenY: event.screenY });
+      event.preventDefault();
+      event.stopPropagation();
+      ipcRenderer.invoke('pet:show-context-menu');
+    });
+
+    stage.addEventListener('click', (event) => {
+      debugLog('click', { target: 'stage-native-click', button: event.button, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY });
+    });
+
+    stage.addEventListener('dblclick', async (event) => {
+      event.stopPropagation();
+      clearTimeout(clickTimer);
+      const layout = await ipcRenderer.invoke('pet:get-layout-context').catch(() => null);
+      debugLog('doubleclick', {
+        target: 'stage',
+        button: event.button,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        screenX: event.screenX,
+        screenY: event.screenY
+      });
+      debugLog('stage-dblclick', {
+        clientX: event.clientX,
+        clientY: event.clientY,
+        screenX: event.screenX,
+        screenY: event.screenY,
+        windowBounds: layout?.windowBounds,
+        screenBounds: layout?.displayBounds,
+        workArea: layout?.workArea,
+        stageRect: formatRect(stage.getBoundingClientRect())
+      });
+      toggleActionMenu();
+    });
+
+    stage.addEventListener('pointerdown', async (event) => {
+      debugLog('mousedown', { target: 'stage', button: event.button, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY });
+      if (event.button === 2) {
+        debugLog('rightclick', { target: 'stage', source: 'pointerdown', screenX: event.screenX, screenY: event.screenY });
+        return;
+      }
+      if (
+        event.target === settings
+        || settings.contains(event.target)
+        || event.target === actionToggle
+        || actionToggle.contains(event.target)
+        || actionMenu.contains(event.target)
+        || scaleControls.contains(event.target)
+      ) return;
+      setInteractionLock(true, 'stage-pointerdown');
+      stage.setPointerCapture(event.pointerId);
+      const layout = await ipcRenderer.invoke('pet:get-layout-context');
+      applyLayoutContext(layout);
+      dragState = {
+        pointerId: event.pointerId,
+        startScreenX: event.screenX,
+        startScreenY: event.screenY,
+        startPetX: layout?.petBodyBounds?.x ?? 0,
+        startPetY: layout?.petBodyBounds?.y ?? 0,
+        moved: false
+      };
+      stage.classList.add('dragging');
+    });
+
+    stage.addEventListener('pointermove', (event) => {
+      if (!dragState || dragState.pointerId !== event.pointerId) return;
+      const dx = event.screenX - dragState.startScreenX;
+      const dy = event.screenY - dragState.startScreenY;
+      if (Math.abs(dx) + Math.abs(dy) > 3) dragState.moved = true;
+      ipcRenderer.invoke('pet:move-window', {
+        x: dragState.startPetX + dx,
+        y: dragState.startPetY + dy
+      });
+      ipcRenderer.invoke('floating:reposition', 'dragging').catch(() => {});
+    });
+
+    stage.addEventListener('pointerup', (event) => {
+      debugLog('mouseup', { target: 'stage', button: event.button, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY });
+      if (!dragState || dragState.pointerId !== event.pointerId) return;
+      const wasClick = !dragState.moved;
+      dragState = null;
+      stage.classList.remove('dragging');
+      ipcRenderer.invoke('pet:save-window-position').catch(() => {});
+      setInteractionLock(false, 'stage-pointerup');
+      updateMousePassthrough('stage-pointerup');
+      if (wasClick) {
+        debugLog('click', { target: 'stage', screenX: event.screenX, screenY: event.screenY });
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(() => {
+          showBubble(randomFrom(config?.replies, '你好呀。'), 2000);
+          resetIdleMessage();
+        }, 240);
+      }
+    });
+
+    stage.addEventListener('pointercancel', () => {
+      dragState = null;
+      stage.classList.remove('dragging');
+      ipcRenderer.invoke('pet:save-window-position').catch(() => {});
+      setInteractionLock(false, 'stage-pointercancel');
+      updateMousePassthrough('stage-pointercancel');
+    });
+
+    ipcRenderer.on('action:play', (_event, actionId) => {
+      playAction(actionId);
+    });
+
+    ipcRenderer.on('pet:layout-changed', (_event, layout) => {
+      applyLayoutContext(layout);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') hideActionMenu();
+    });
+
+    window.addEventListener('resize', () => ipcRenderer.invoke('floating:reposition', 'window-resize').catch(() => {}));
+
+    ipcRenderer.on('config:changed', (_event, nextConfig) => {
+      applyConfig(nextConfig);
+      ipcRenderer.invoke('pet:get-layout-context').then(applyLayoutContext).catch(() => {});
+      ipcRenderer.invoke('floating:reposition', 'dragging').catch(() => {});
+    });
+    ipcRenderer.invoke('config:get').then((nextConfig) => {
+      applyConfig(nextConfig);
+      ipcRenderer.invoke('pet:get-layout-context').then(applyLayoutContext).catch(() => {});
+      updateMousePassthrough();
+    });
+  </script>
+</body>
+</html>

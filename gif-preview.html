@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GIF 动作预览 / 管理</title>
+  <style>
+    :root {
+      --bg: #f7f4ef;
+      --surface: #fff;
+      --line: rgba(51, 43, 34, 0.12);
+      --ink: #25211d;
+      --muted: #70675e;
+      --accent: #2d84e5;
+      --ok: #2f8f5b;
+      --warn: #b8792c;
+      --shadow: rgba(35, 28, 22, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 22px;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    button, select, input { font: inherit; }
+    button {
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      background: #fff;
+      cursor: pointer;
+    }
+    button.primary { color: #fff; border-color: var(--accent); background: var(--accent); }
+    button.secondary { background: #eef6ff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.74);
+      box-shadow: 0 12px 36px var(--shadow);
+      font-size: 13px;
+    }
+    .badge { font-weight: 700; }
+    .badge.ok { color: var(--ok); }
+    .badge.warn { color: var(--warn); }
+    .grid { display: grid; gap: 12px; }
+    .card {
+      display: grid;
+      grid-template-columns: 54px 160px minmax(150px, 1fr) 120px 120px 150px;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 16px 42px var(--shadow);
+    }
+    .order { color: var(--muted); font-size: 13px; text-align: center; }
+    .previewBox {
+      width: 144px;
+      min-height: 144px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background:
+        linear-gradient(45deg, rgba(0,0,0,0.05) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.05) 75%),
+        linear-gradient(45deg, rgba(0,0,0,0.05) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.05) 75%),
+        #fff;
+      background-position: 0 0, 8px 8px;
+      background-size: 16px 16px;
+      overflow: visible;
+      padding: 16px;
+      outline: 1px dashed rgba(45,132,229,0.28);
+    }
+    .previewBox img, .previewBox video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 13px rgba(30,24,18,0.14));
+    }
+    .meta { display: grid; gap: 6px; min-width: 0; }
+    .name { font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .file { color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .actions button { min-width: 34px; padding: 0 8px; }
+    .check { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+    .empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.65);
+    }
+    @media (max-width: 860px) {
+      .card { grid-template-columns: 42px 120px 1fr; }
+      .card select, .card .check, .card .actions { grid-column: 3; }
+      .previewBox { width: 112px; min-height: 112px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GIF 动作预览 / 管理</h1>
+      <p>作者临时使用：新增、预览、调整 GIF 动图动作。保存只写草稿，确认后才写入正式配置；不会自动打包 DMG。</p>
+    </div>
+    <div class="toolbar">
+      <button id="addGifAction">新增 GIF 动作</button>
+      <button id="previewAll">预览全部 GIF</button>
+      <button id="saveConfig" class="secondary">保存配置</button>
+      <button id="confirmConfig" class="primary">确认当前动作配置</button>
+      <button id="cancel">取消 / 返回修改</button>
+    </div>
+  </header>
+
+  <div class="status">
+    <div>
+      <span id="confirmBadge" class="badge warn">当前配置未确认</span>
+      <span id="dirtyBadge"> · 等待作者确认后再打包</span>
+    </div>
+    <div id="message">修改顺序、动作类型或启用状态后，请先保存，再确认。</div>
+  </div>
+
+  <main class="grid" id="list"></main>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+    const list = document.getElementById('list');
+    const addGifAction = document.getElementById('addGifAction');
+    const previewAll = document.getElementById('previewAll');
+    const saveConfig = document.getElementById('saveConfig');
+    const confirmConfig = document.getElementById('confirmConfig');
+    const cancel = document.getElementById('cancel');
+    const confirmBadge = document.getElementById('confirmBadge');
+    const dirtyBadge = document.getElementById('dirtyBadge');
+    const message = document.getElementById('message');
+
+    const typeOptions = [
+      ['idle', '待机 idle'],
+      ['hover', '鼠标悬停 hover'],
+      ['click', '点击 click'],
+      ['sleep', '睡觉 sleep'],
+      ['work', '工作 work'],
+      ['offwork', '下班 offwork'],
+      ['custom', '自定义 custom'],
+      ['other', '其他 other']
+    ];
+
+    let config = null;
+    let rows = [];
+    let dirty = false;
+
+    function isVideo(asset) {
+      return ['webm', 'mp4', 'mov'].includes((asset?.type || '').toLowerCase());
+    }
+
+    function inferType(asset) {
+      const text = `${asset?.id || ''} ${asset?.fileName || ''} ${asset?.name || ''}`.toLowerCase();
+      if (text.includes('hover')) return 'hover';
+      if (text.includes('sitting') || text.includes('idle')) return 'idle';
+      if (text.includes('sleep')) return 'sleep';
+      if (text.includes('offwork')) return 'offwork';
+      if (text.includes('work') || text.includes('done')) return 'work';
+      if (text.includes('love') || text.includes('jump') || text.includes('click')) return 'click';
+      return 'other';
+    }
+
+    function normalizeRows(nextConfig) {
+      const sourceActions = (nextConfig.draftGifActions && nextConfig.draftGifActions.length) ? nextConfig.draftGifActions : (nextConfig.gifActions || []);
+      const existing = new Map(sourceActions.map((item) => [item.fileName, item]));
+      const enabledOrder = new Map((nextConfig.animations || []).map((fileName, index) => [fileName, index]));
+      const gifAssets = (nextConfig.assets || []).filter((asset) => ['gif', 'webp', 'png', 'webm', 'mp4', 'mov'].includes((asset.type || '').toLowerCase()));
+      return gifAssets
+        .map((asset, index) => {
+          const saved = existing.get(asset.fileName) || {};
+          return {
+            id: asset.id,
+            name: saved.name || asset.name || asset.fileName,
+            fileName: asset.fileName,
+            url: asset.url,
+            mediaType: asset.type,
+            naturalWidth: asset.naturalWidth,
+            naturalHeight: asset.naturalHeight,
+            actionType: saved.actionType || saved.trigger || inferType(asset),
+            trigger: saved.trigger || saved.actionType || inferType(asset),
+            enabled: typeof saved.enabled === 'boolean' ? saved.enabled : enabledOrder.has(asset.fileName),
+            order: enabledOrder.has(asset.fileName) ? enabledOrder.get(asset.fileName) : 10000 + index
+          };
+        })
+        .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'zh-CN'));
+    }
+
+    function markDirty() {
+      dirty = true;
+      confirmBadge.textContent = '当前配置未确认';
+      confirmBadge.className = 'badge warn';
+      dirtyBadge.textContent = ' · 已修改，等待保存和确认';
+      message.textContent = '当前修改只在预览窗口中，保存后会写入配置文件。';
+    }
+
+    function renderStatus() {
+      const confirmed = config?.animationConfirmed === true && !dirty;
+      confirmBadge.textContent = confirmed ? '当前配置已确认' : '当前配置未确认';
+      confirmBadge.className = confirmed ? 'badge ok' : 'badge warn';
+      dirtyBadge.textContent = confirmed ? ' · 可在你明确说“开始打包”后打包' : ' · 等待作者确认后再打包';
+    }
+
+    function moveRow(from, to) {
+      if (to < 0 || to >= rows.length) return;
+      const [item] = rows.splice(from, 1);
+      rows.splice(to, 0, item);
+      markDirty();
+      renderRows();
+    }
+
+    function renderRows() {
+      list.innerHTML = '';
+      if (!rows.length) {
+        list.innerHTML = '<div class="empty">暂无可预览的 GIF / 动画素材。</div>';
+        return;
+      }
+      rows.forEach((row, index) => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.draggable = true;
+        card.addEventListener('dragstart', (event) => {
+          event.dataTransfer.setData('text/plain', String(index));
+        });
+        card.addEventListener('dragover', (event) => event.preventDefault());
+        card.addEventListener('drop', (event) => {
+          event.preventDefault();
+          const from = Number(event.dataTransfer.getData('text/plain'));
+          if (Number.isInteger(from)) moveRow(from, index);
+        });
+
+        const order = document.createElement('div');
+        order.className = 'order';
+        order.textContent = `#${index + 1}`;
+
+        const preview = document.createElement('div');
+        preview.className = 'previewBox';
+        const media = isVideo(row) ? document.createElement('video') : document.createElement('img');
+        media.src = row.url;
+        if (media.tagName === 'VIDEO') {
+          media.muted = true;
+          media.autoplay = true;
+          media.loop = true;
+          media.playsInline = true;
+        }
+        preview.appendChild(media);
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.innerHTML = `<div class="name"></div><div class="file"></div><div class="file dimension"></div>`;
+        meta.querySelector('.name').textContent = row.name;
+        meta.querySelector('.file').textContent = row.fileName;
+        meta.querySelector('.dimension').textContent = row.naturalWidth && row.naturalHeight
+          ? `完整尺寸：${row.naturalWidth} × ${row.naturalHeight}，预览含安全边距`
+          : '完整尺寸：等待浏览器读取，预览不裁切';
+
+        const type = document.createElement('select');
+        for (const [value, label] of typeOptions) {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = label;
+          option.selected = row.actionType === value;
+          type.appendChild(option);
+        }
+        type.addEventListener('change', () => {
+          row.actionType = type.value;
+          row.trigger = type.value;
+          markDirty();
+        });
+
+        const check = document.createElement('label');
+        check.className = 'check';
+        const enabled = document.createElement('input');
+        enabled.type = 'checkbox';
+        enabled.checked = row.enabled;
+        enabled.addEventListener('change', () => {
+          row.enabled = enabled.checked;
+          markDirty();
+        });
+        check.append(enabled, document.createTextNode(row.enabled ? '已启用' : '未启用'));
+        enabled.addEventListener('change', () => {
+          check.lastChild.textContent = enabled.checked ? '已启用' : '未启用';
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        const up = document.createElement('button');
+        up.textContent = '上移';
+        up.disabled = index === 0;
+        up.addEventListener('click', () => moveRow(index, index - 1));
+        const down = document.createElement('button');
+        down.textContent = '下移';
+        down.disabled = index === rows.length - 1;
+        down.addEventListener('click', () => moveRow(index, index + 1));
+        actions.append(up, down);
+
+        card.append(order, preview, meta, type, check, actions);
+        list.appendChild(card);
+      });
+    }
+
+    function actionRows() {
+      return rows.map((row, index) => ({
+        fileName: row.fileName,
+        name: row.name,
+        actionType: row.actionType,
+        trigger: row.trigger || row.actionType,
+        enabled: row.enabled,
+        order: index
+      }));
+    }
+
+    function draftPatch() {
+      return {
+        draftGifActions: actionRows(),
+        animationConfirmed: false
+      };
+    }
+
+    function confirmedPatch() {
+      return {
+        animations: rows.filter((row) => row.enabled).map((row) => row.fileName),
+        gifActions: actionRows(),
+        draftGifActions: actionRows(),
+        animationConfirmed: true
+      };
+    }
+
+    async function load() {
+      config = await ipcRenderer.invoke('config:get');
+      if (config.mode === 'release') {
+        document.body.innerHTML = '<div class="empty">当前是发布模式，作者 GIF 动作管理 / 预览面板已隐藏。</div>';
+        return;
+      }
+      rows = normalizeRows(config);
+      dirty = false;
+      renderStatus();
+      renderRows();
+    }
+
+    addGifAction.addEventListener('click', async () => {
+      config = await ipcRenderer.invoke('gif-action:choose-and-add');
+      rows = normalizeRows(config);
+      dirty = true;
+      renderStatus();
+      renderRows();
+      message.textContent = '已新增 GIF 动图动作到草稿，请设置触发方式、顺序和启用状态。';
+    });
+
+    previewAll.addEventListener('click', () => {
+      renderRows();
+      message.textContent = '已刷新全部 GIF 预览。';
+    });
+
+    saveConfig.addEventListener('click', async () => {
+      config = await ipcRenderer.invoke('config:update', draftPatch());
+      rows = normalizeRows(config);
+      dirty = false;
+      renderStatus();
+      renderRows();
+      message.textContent = '已保存为草稿配置，尚未写入正式动作配置。';
+    });
+
+    confirmConfig.addEventListener('click', async () => {
+      config = await ipcRenderer.invoke('config:update', confirmedPatch());
+      rows = normalizeRows(config);
+      dirty = false;
+      renderStatus();
+      renderRows();
+      message.textContent = '已确认当前动作配置。作者面板入口会隐藏；等待你明确说“开始打包”后再打包 DMG。';
+      setTimeout(() => window.close(), 900);
+    });
+
+    cancel.addEventListener('click', () => window.close());
+    ipcRenderer.on('config:changed', (_event, nextConfig) => {
+      if (dirty) return;
+      config = nextConfig;
+      rows = normalizeRows(config);
+      renderStatus();
+      renderRows();
+    });
+    load();
+  </script>
+</body>
+</html>

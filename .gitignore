@@ -1,0 +1,75 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.yarn/
+
+# Build outputs
+dist/
+build/
+release/
+out/
+*.dmg
+*.exe
+*.msi
+*.zip
+*.blockmap
+*.AppImage
+*.deb
+*.rpm
+
+# Local workspace and generated packaging folders
+work/
+outputs/
+.tmp/
+tmp/
+.cache/
+
+# OS files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+interaction-debug.log
+animation-debug.log
+floating-debug.log
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.cer
+*.cert
+*.key
+*.mobileprovision
+*.provisionprofile
+*.keystore
+*.jks
+*.pfx
+
+# Apple / Windows signing files
+AppleDeveloper*.cer
+DeveloperID*.cer
+notarization*.json
+windows-signing-cert.*
+signtool-*.json
+
+# Local app data / author runtime config
+desktop-pet/
+config.json
+author-config.json
+draft-config.json
+release-assets/
+Library/Application Support/
+
+# Editor
+.vscode/
+.idea/
+*.swp

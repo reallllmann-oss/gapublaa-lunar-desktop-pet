@@ -1,0 +1,95 @@
+{
+  "name": "lunar-desktop-pet",
+  "version": "1.0.0",
+  "description": "A transparent always-on-top desktop pet with GIF actions, bubble messages, resize controls, and release/author modes.",
+  "main": "main.js",
+  "author": "gapublaa",
+  "license": "SEE LICENSE IN LICENSE",
+  "copyright": "© 2026 gapublaa. All rights reserved. Personal Use Only. Commercial use is prohibited without prior written permission.",
+  "appName": "Lunar Desktop Pet",
+  "build": {
+    "appId": "com.lunar.desktop-pet",
+    "productName": "Lunar Desktop Pet",
+    "copyright": "© 2026 gapublaa. All rights reserved. Personal Use Only. Commercial use is prohibited without prior written permission.",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "pet.html",
+      "floating.html",
+      "panel.html",
+      "gif-preview.html",
+      "package.json",
+      "app-metadata.json",
+      "copyright.txt",
+      "LICENSE",
+      "release-config.json",
+      "assets/**/*"
+    ],
+    "extraMetadata": {
+      "author": "gapublaa",
+      "copyright": "© 2026 gapublaa. All rights reserved. Personal Use Only. Commercial use is prohibited without prior written permission.",
+      "license": "Personal Use Only"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "extendInfo": {
+        "NSHumanReadableCopyright": "© 2026 gapublaa. All rights reserved. Personal Use Only. Commercial use is prohibited without prior written permission."
+      },
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "publisherName": "gapublaa",
+      "legalTrademarks": "© 2026 gapublaa. All rights reserved. Personal Use Only. Commercial use is prohibited without prior written permission.",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "asar": true
+  },
+  "win32metadata": {
+    "CompanyName": "gapublaa",
+    "FileDescription": "Lunar Desktop Pet",
+    "ProductName": "Lunar Desktop Pet",
+    "InternalName": "Lunar Desktop Pet",
+    "OriginalFilename": "Lunar Desktop Pet.exe",
+    "LegalCopyright": "© 2026 gapublaa. All rights reserved. Personal Use Only. Commercial use is prohibited without prior written permission.",
+    "LegalTrademarks": "Personal Use Only. Commercial use is prohibited."
+  },
+  "productName": "Lunar Desktop Pet",
+  "homepage": "https://github.com/gapublaa/lunar-desktop-pet#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gapublaa/lunar-desktop-pet.git"
+  },
+  "keywords": [
+    "electron",
+    "desktop-pet",
+    "macos",
+    "windows",
+    "gif",
+    "pet",
+    "transparent-window"
+  ],
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "about": "node scripts/print-about.js",
+    "prepare:release": "node scripts/prepare-release-snapshot.js",
+    "verify:release": "node scripts/verify-release-config.js",
+    "pack:mac": "npm run verify:release && electron-builder --mac dmg --arm64",
+    "pack:win": "npm run verify:release && electron-builder --win portable --x64",
+    "pack:win:installer": "npm run verify:release && electron-builder --win nsis --x64",
+    "clean": "rm -rf dist build release *.dmg *.exe *.zip"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "^24.13.3"
+  }
+}

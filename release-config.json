@@ -1,0 +1,316 @@
+{
+  "version": 6,
+  "mode": "release",
+  "defaultAssetId": "dd2aa46e-c01c-4db1-af79-dc3820287f58",
+  "size": 154,
+  "petVisualOffsetY": -10,
+  "gifSafeMargin": 16,
+  "petPosition": {
+    "x": 1594,
+    "y": 134
+  },
+  "petWindowLayoutVersion": 4,
+  "minSize": 120,
+  "maxSize": 520,
+  "hoverGif": "hover.gif",
+  "animations": [
+    "pet-dd2aa46e.gif",
+    "hover.gif",
+    "sunsun-sitting.gif",
+    "sunsun-love.gif",
+    "sunsun-task-done.gif",
+    "sunsun-sleepy.gif",
+    "sunsun-jump.gif",
+    "sunsun-offwork.gif"
+  ],
+  "gifActions": [
+    {
+      "fileName": "pet-dd2aa46e.gif",
+      "name": "乖乖站着孙.gif",
+      "actionType": "idle",
+      "trigger": "idle",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "fileName": "hover.gif",
+      "name": "悬停孙孙",
+      "actionType": "hover",
+      "trigger": "hover",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "fileName": "sunsun-sitting.gif",
+      "name": "坐姿孙孙",
+      "actionType": "idle",
+      "trigger": "idle",
+      "enabled": true,
+      "order": 2
+    },
+    {
+      "fileName": "sunsun-love.gif",
+      "name": "爱心孙孙",
+      "actionType": "click",
+      "trigger": "click",
+      "enabled": true,
+      "order": 3
+    },
+    {
+      "fileName": "sunsun-task-done.gif",
+      "name": "完成任务孙孙",
+      "actionType": "work",
+      "trigger": "work",
+      "enabled": true,
+      "order": 4
+    },
+    {
+      "fileName": "sunsun-sleepy.gif",
+      "name": "瞌睡孙孙",
+      "actionType": "sleep",
+      "trigger": "sleep",
+      "enabled": true,
+      "order": 5
+    },
+    {
+      "fileName": "sunsun-jump.gif",
+      "name": "跳起来孙孙",
+      "actionType": "click",
+      "trigger": "click",
+      "enabled": true,
+      "order": 6
+    },
+    {
+      "fileName": "sunsun-offwork.gif",
+      "name": "下班孙孙",
+      "actionType": "offwork",
+      "trigger": "offwork",
+      "enabled": true,
+      "order": 7
+    }
+  ],
+  "draftGifActions": [
+    {
+      "fileName": "pet-dd2aa46e.gif",
+      "name": "乖乖站着孙.gif",
+      "actionType": "idle",
+      "trigger": "idle",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "fileName": "hover.gif",
+      "name": "悬停孙孙",
+      "actionType": "hover",
+      "trigger": "hover",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "fileName": "sunsun-sitting.gif",
+      "name": "坐姿孙孙",
+      "actionType": "idle",
+      "trigger": "idle",
+      "enabled": true,
+      "order": 2
+    },
+    {
+      "fileName": "sunsun-love.gif",
+      "name": "爱心孙孙",
+      "actionType": "click",
+      "trigger": "click",
+      "enabled": true,
+      "order": 3
+    },
+    {
+      "fileName": "sunsun-task-done.gif",
+      "name": "完成任务孙孙",
+      "actionType": "work",
+      "trigger": "work",
+      "enabled": true,
+      "order": 4
+    },
+    {
+      "fileName": "sunsun-sleepy.gif",
+      "name": "瞌睡孙孙",
+      "actionType": "sleep",
+      "trigger": "sleep",
+      "enabled": true,
+      "order": 5
+    },
+    {
+      "fileName": "sunsun-jump.gif",
+      "name": "跳起来孙孙",
+      "actionType": "click",
+      "trigger": "click",
+      "enabled": true,
+      "order": 6
+    },
+    {
+      "fileName": "sunsun-offwork.gif",
+      "name": "下班孙孙",
+      "actionType": "offwork",
+      "trigger": "offwork",
+      "enabled": true,
+      "order": 7
+    }
+  ],
+  "animationConfirmed": true,
+  "bubbleTextEnabled": false,
+  "bubble": {
+    "minWidth": 120,
+    "maxWidth": 280,
+    "minHeight": 48,
+    "paddingX": 16,
+    "paddingY": 12,
+    "lineHeight": 22,
+    "maxHeight": 180
+  },
+  "clickMenuEnabled": true,
+  "replies": [
+    "今天也要闪闪发光。",
+    "摸摸我，我会开心一整天。",
+    "我在这里陪你写完这一页。",
+    "喝口水，眼睛也休息一下。"
+  ],
+  "idleMessagesEnabled": true,
+  "idleMessages": [
+    "我刚刚发了一会儿呆。",
+    "有什么新的想法了吗？",
+    "我还在，别忘了我。",
+    "桌面风景不错。"
+  ],
+  "assets": [
+    {
+      "id": "dd2aa46e-c01c-4db1-af79-dc3820287f58",
+      "name": "乖乖站着孙.gif",
+      "type": "gif",
+      "fileName": "pet-dd2aa46e.gif",
+      "filePath": "assets/pet-dd2aa46e.gif",
+      "builtIn": true,
+      "releaseBuiltIn": true
+    },
+    {
+      "id": "hover",
+      "name": "悬停孙孙",
+      "type": "gif",
+      "fileName": "hover.gif",
+      "filePath": "assets/hover.gif",
+      "builtIn": true,
+      "releaseBuiltIn": true
+    },
+    {
+      "id": "sunsun-sitting",
+      "name": "坐姿孙孙",
+      "type": "gif",
+      "fileName": "sunsun-sitting.gif",
+      "filePath": "assets/sunsun-sitting.gif",
+      "builtIn": true,
+      "releaseBuiltIn": true
+    },
+    {
+      "id": "sunsun-love",
+      "name": "爱心孙孙",
+      "type": "gif",
+      "fileName": "sunsun-love.gif",
+      "filePath": "assets/sunsun-love.gif",
+      "builtIn": true,
+      "releaseBuiltIn": true
+    },
+    {
+      "id": "sunsun-task-done",
+      "name": "完成任务孙孙",
+      "type": "gif",
+      "fileName": "sunsun-task-done.gif",
+      "filePath": "assets/sunsun-task-done.gif",
+      "builtIn": true,
+      "releaseBuiltIn": true
+    },
+    {
+      "id": "sunsun-sleepy",
+      "name": "瞌睡孙孙",
+      "type": "gif",
+      "fileName": "sunsun-sleepy.gif",
+      "filePath": "assets/sunsun-sleepy.gif",
+      "builtIn": true,
+      "releaseBuiltIn": true
+    },
+    {
+      "id": "sunsun-jump",
+      "name": "跳起来孙孙",
+      "type": "gif",
+      "fileName": "sunsun-jump.gif",
+      "filePath": "assets/sunsun-jump.gif",
+      "builtIn": true,
+      "releaseBuiltIn": true
+    },
+    {
+      "id": "sunsun-offwork",
+      "name": "下班孙孙",
+      "type": "gif",
+      "fileName": "sunsun-offwork.gif",
+      "filePath": "assets/sunsun-offwork.gif",
+      "builtIn": true,
+      "releaseBuiltIn": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "love",
+      "name": "爱心",
+      "assetId": "sunsun-love",
+      "durationSeconds": 5
+    },
+    {
+      "id": "done",
+      "name": "完成任务",
+      "assetId": "sunsun-task-done",
+      "durationSeconds": 5
+    },
+    {
+      "id": "sleepy",
+      "name": "瞌睡",
+      "assetId": "sunsun-sleepy",
+      "durationSeconds": 5
+    },
+    {
+      "id": "jump",
+      "name": "跳起来",
+      "assetId": "sunsun-jump",
+      "durationSeconds": 5
+    },
+    {
+      "id": "offwork",
+      "name": "下班",
+      "assetId": "sunsun-offwork",
+      "durationSeconds": 5
+    }
+  ],
+  "schedules": [
+    {
+      "id": "daily-offwork",
+      "enabled": true,
+      "type": "daily",
+      "time": "18:00",
+      "intervalMinutes": 60,
+      "actionId": "offwork"
+    },
+    {
+      "id": "interval-sleepy",
+      "enabled": true,
+      "type": "interval",
+      "time": "18:00",
+      "intervalMinutes": 5,
+      "actionId": "jump"
+    }
+  ],
+  "releaseMeta": {
+    "createdAt": "2026-06-08T08:35:24.006809+00:00",
+    "note": "发布配置：首次安装时作为客户默认配置加载。",
+    "author": "gapublaa",
+    "copyright": "© 2026 gapublaa. All rights reserved.",
+    "license": "Personal Use Only",
+    "commercialUse": "Prohibited without prior written permission",
+    "commercialUseCn": "未经作者书面授权，禁止任何商业用途"
+  }
+}

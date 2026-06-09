@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>桌宠浮层</title>
+  <style>
+    :root {
+      --panel: rgba(255,255,255,0.96);
+      --ink: #28231f;
+      --line: rgba(58,49,40,0.14);
+      --bubble-min-width: 120px;
+      --bubble-max-width: 280px;
+      --bubble-min-height: 48px;
+      --bubble-max-height: 180px;
+      --bubble-padding-x: 16px;
+      --bubble-padding-y: 12px;
+      --bubble-line-height: 22px;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body { position: relative; padding: 0; }
+    [hidden] { display: none !important; }
+    #bubble, #menu {
+      position: absolute;
+      left: 0;
+      top: 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 18px 44px rgba(30,24,18,0.18);
+      color: var(--ink);
+    }
+    #bubble {
+      width: max-content;
+      min-width: var(--bubble-min-width);
+      max-width: var(--bubble-max-width);
+      min-height: var(--bubble-min-height);
+      max-height: var(--bubble-max-height);
+      padding: var(--bubble-padding-y) var(--bubble-padding-x);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      line-height: var(--bubble-line-height);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      overflow-x: hidden;
+      overflow-y: auto;
+      pointer-events: none;
+    }
+    #menu {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px;
+    }
+    .action-item {
+      min-height: 32px;
+      border: 1px solid rgba(61,118,108,0.18);
+      border-radius: 7px;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .action-item:hover { background: #f0f8f5; }
+  </style>
+</head>
+<body>
+  <div id="bubble" hidden></div>
+  <div id="menu" hidden></div>
+  <script>
+    const { ipcRenderer } = require('electron');
+    const bubble = document.getElementById('bubble');
+    const menu = document.getElementById('menu');
+
+    const defaultBubble = {
+      minWidth: 120,
+      maxWidth: 280,
+      minHeight: 48,
+      paddingX: 16,
+      paddingY: 12,
+      lineHeight: 22,
+      maxHeight: 180
+    };
+
+    function numberOr(value, fallback) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : fallback;
+    }
+
+    function normalizeBubbleConfig(config = {}) {
+      const minWidth = Math.max(60, numberOr(config.minWidth, defaultBubble.minWidth));
+      const maxWidth = Math.max(minWidth, numberOr(config.maxWidth, defaultBubble.maxWidth));
+      const minHeight = Math.max(28, numberOr(config.minHeight, defaultBubble.minHeight));
+      const maxHeight = Math.max(minHeight, numberOr(config.maxHeight, defaultBubble.maxHeight));
+      return {
+        minWidth,
+        maxWidth,
+        minHeight,
+        maxHeight,
+        paddingX: Math.max(4, numberOr(config.paddingX, defaultBubble.paddingX)),
+        paddingY: Math.max(4, numberOr(config.paddingY, defaultBubble.paddingY)),
+        lineHeight: Math.max(14, numberOr(config.lineHeight, defaultBubble.lineHeight))
+      };
+    }
+
+    function applyBubbleConfig(config) {
+      const next = normalizeBubbleConfig(config);
+      document.documentElement.style.setProperty('--bubble-min-width', `${next.minWidth}px`);
+      document.documentElement.style.setProperty('--bubble-max-width', `${next.maxWidth}px`);
+      document.documentElement.style.setProperty('--bubble-min-height', `${next.minHeight}px`);
+      document.documentElement.style.setProperty('--bubble-max-height', `${next.maxHeight}px`);
+      document.documentElement.style.setProperty('--bubble-padding-x', `${next.paddingX}px`);
+      document.documentElement.style.setProperty('--bubble-padding-y', `${next.paddingY}px`);
+      document.documentElement.style.setProperty('--bubble-line-height', `${next.lineHeight}px`);
+      return next;
+    }
+
+    function measureElement(element) {
+      const rect = element.getBoundingClientRect();
+      return {
+        width: Math.ceil(rect.width),
+        height: Math.ceil(rect.height),
+        scrollWidth: Math.ceil(element.scrollWidth),
+        scrollHeight: Math.ceil(element.scrollHeight)
+      };
+    }
+
+    function renderBubble(payload) {
+      const bubbleConfig = applyBubbleConfig(payload.bubble || defaultBubble);
+      menu.hidden = true;
+      bubble.hidden = false;
+      bubble.textContent = payload.text || '';
+      document.body.style.pointerEvents = 'none';
+      const measured = measureElement(bubble);
+      return { ...measured, bubble: bubbleConfig };
+    }
+
+    function renderMenu(payload) {
+      bubble.hidden = true;
+      menu.hidden = false;
+      menu.innerHTML = '';
+      document.body.style.pointerEvents = 'auto';
+      for (const action of payload.actions || []) {
+        const button = document.createElement('button');
+        button.className = 'action-item';
+        button.textContent = action.name || '动作';
+        button.addEventListener('click', () => ipcRenderer.invoke('floating:action-selected', action.id));
+        menu.appendChild(button);
+      }
+      return measureElement(menu);
+    }
+
+    window.renderFloatingPayload = function renderFloatingPayload(payload) {
+      document.body.dataset.placement = payload.placement || 'bottom';
+      if (payload.kind === 'actionMenu') return renderMenu(payload);
+      return renderBubble(payload);
+    };
+
+    ipcRenderer.on('floating:render', (_event, payload) => {
+      window.renderFloatingPayload(payload);
+    });
+    ipcRenderer.on('floating:placement', (_event, payload) => {
+      document.body.dataset.placement = payload.placement || 'bottom';
+    });
+  </script>
+</body>
+</html>

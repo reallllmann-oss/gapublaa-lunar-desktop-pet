@@ -1,0 +1,14 @@
+{
+  "appName": "Lunar Desktop Pet",
+  "displayName": "Lunar Desktop Pet",
+  "author": "gapublaa",
+  "companyName": "gapublaa",
+  "description": "A transparent always-on-top desktop pet application.",
+  "copyright": "© 2026 gapublaa. All rights reserved.",
+  "license": "Personal Use Only. Commercial use is prohibited without prior written permission. 仅限学习、交流、作品展示和个人非商业使用；未经作者书面授权，禁止任何商业用途。",
+  "appId": "com.lunar.desktop-pet",
+  "licenseName": "Personal Use Only",
+  "commercialUse": "Prohibited without prior written permission",
+  "commercialUseCn": "未经作者书面授权，禁止任何商业用途",
+  "contact": "Contact the author for commercial licensing."
+}
